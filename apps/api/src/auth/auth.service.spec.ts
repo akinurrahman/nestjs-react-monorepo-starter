@@ -26,6 +26,7 @@ const USER: User = {
   passwordHash: '$argon2id$...',
   role: 'USER',
   isActive: true,
+  lastLoginAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -66,6 +67,89 @@ describe('AuthService.login', () => {
     ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     expect(passwords.verify).toHaveBeenCalledWith(USER.passwordHash, 'x');
     expect(passwords.verifyDummy).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService.login and the last login time', () => {
+  const LOGGED_IN_AT = new Date('2026-11-30T12:00:00.000Z');
+  const SESSION = { id: '019a1b2c-3d4e-7f00-8a00-0123456789ef' } as Session;
+
+  function setupLogin({
+    user = USER as User | null,
+    passwordValid = true,
+    recordLogin = vi
+      .fn()
+      .mockImplementation((id: string, at: Date) =>
+        Promise.resolve({ ...USER, id, lastLoginAt: at }),
+      ),
+  } = {}) {
+    const users = {
+      findByEmail: vi.fn().mockResolvedValue(user),
+      recordLogin,
+    };
+    const sessions = {
+      deleteDead: vi.fn().mockResolvedValue(undefined),
+      create: vi.fn().mockResolvedValue(SESSION),
+    };
+    const passwords = {
+      verify: vi.fn().mockResolvedValue(passwordValid),
+      verifyDummy: vi.fn().mockResolvedValue(undefined),
+    };
+    const tokens = { sign: vi.fn().mockResolvedValue('ACCESS') };
+    const service = new AuthService(
+      users as unknown as UsersRepository,
+      sessions as unknown as SessionsRepository,
+      passwords as unknown as PasswordService,
+      tokens as unknown as AccessTokenService,
+      { get: () => 60 } as unknown as ConfigService<Env, true>,
+    );
+    return { service, users, sessions };
+  }
+
+  it('records the login before creating the session, and returns its time', async () => {
+    const recordLogin = vi
+      .fn()
+      .mockResolvedValue({ ...USER, lastLoginAt: LOGGED_IN_AT });
+    const { service, users, sessions } = setupLogin({ recordLogin });
+
+    const result = await service.login(
+      { email: USER.email, password: 'right' },
+      CLIENT,
+    );
+
+    expect(users.recordLogin).toHaveBeenCalledTimes(1);
+    expect(users.recordLogin).toHaveBeenCalledWith(USER.id, expect.any(Date));
+    expect(recordLogin.mock.invocationCallOrder[0]).toBeLessThan(
+      sessions.create.mock.invocationCallOrder[0]!,
+    );
+    expect(result.user.lastLoginAt).toBe(LOGGED_IN_AT.toISOString());
+  });
+
+  it('creates no session when recording the login fails', async () => {
+    const failure = new Error('write failed');
+    const { service, sessions } = setupLogin({
+      recordLogin: vi.fn().mockRejectedValue(failure),
+    });
+
+    await expect(
+      service.login({ email: USER.email, password: 'right' }, CLIENT),
+    ).rejects.toBe(failure);
+    expect(sessions.deleteDead).not.toHaveBeenCalled();
+    expect(sessions.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a wrong password', { passwordValid: false }],
+    ['an inactive user', { user: { ...USER, isActive: false } }],
+    ['an unknown email', { user: null }],
+  ])('does not record a login for %s', async (_, options) => {
+    const { service, users, sessions } = setupLogin(options);
+
+    await expect(
+      service.login({ email: USER.email, password: 'x' }, CLIENT),
+    ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(users.recordLogin).not.toHaveBeenCalled();
+    expect(sessions.create).not.toHaveBeenCalled();
   });
 });
 

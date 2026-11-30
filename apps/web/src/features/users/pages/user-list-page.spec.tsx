@@ -2,6 +2,7 @@ import { USER_SEARCH_MAX_LENGTH } from '@starter/shared';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
+import { formatDateTime } from '@/lib/date';
 import { testUser } from '@/test/auth-fixtures';
 import { internalError } from '@/test/error-fixtures';
 import { server } from '@/test/msw-server';
@@ -92,6 +93,26 @@ describe('user list', () => {
       'href',
       `/users/${makeUser(2).id}/edit`,
     );
+  });
+
+  it("shows each user's last login, or Never", async () => {
+    const lastLoginAt = '2026-11-20T09:15:00.000Z';
+    serveUsers([
+      makeUser(1, { name: 'Logged In', lastLoginAt }),
+      makeUser(2, { name: 'Never Seen', lastLoginAt: null }),
+    ]);
+    renderApp(usersRoutes, '/users');
+
+    const loggedIn = await findUserRow('Logged In');
+    expect(
+      within(usersTable()).getByRole('columnheader', { name: 'Last login' }),
+    ).toBeInTheDocument();
+    expect(
+      within(loggedIn).getByText(formatDateTime(lastLoginAt)),
+    ).toBeInTheDocument();
+    expect(
+      within(await findUserRow('Never Seen')).getByText('Never'),
+    ).toBeInTheDocument();
   });
 
   // The api refuses a longer search with a 400, which would leave the list

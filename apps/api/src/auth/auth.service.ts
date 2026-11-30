@@ -89,7 +89,9 @@ export class AuthService {
     );
     if (!valid || !user.isActive) throw invalidCredentials();
 
+    // Before the session: a failed write must not leave a session behind.
     const now = new Date();
+    const loggedIn = await this.users.recordLogin(user.id, now);
     await this.sessions.deleteDead(user.id, now);
 
     const secret = generateRefreshSecret();
@@ -102,7 +104,7 @@ export class AuthService {
     });
 
     return {
-      ...(await this.issue(user, session)),
+      ...(await this.issue(loggedIn, session)),
       refreshToken: formatRefreshToken({ sessionId: session.id, secret }),
     };
   }

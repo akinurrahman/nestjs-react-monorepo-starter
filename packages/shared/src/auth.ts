@@ -75,6 +75,8 @@ export const publicUserSchema = z.object({
   name: z.string(),
   role: roleSchema,
   isActive: z.boolean(),
+  // Null until the user's first successful credential login.
+  lastLoginAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

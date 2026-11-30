@@ -10,6 +10,7 @@ export function toPublicUser(user: User): PublicUser {
     name: user.name,
     role: user.role,
     isActive: user.isActive,
+    lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   };

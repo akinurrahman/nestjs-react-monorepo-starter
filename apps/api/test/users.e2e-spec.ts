@@ -556,6 +556,11 @@ describe('GET /api/users', () => {
 
     const res = await api().get('/api/users').set(headers).expect(200);
 
+    // Signing in set it, so the row read before the login is stale here.
+    const { lastLoginAt } = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+    expect(lastLoginAt).not.toBeNull();
     expect((res.body as { data: unknown[] }).data).toEqual([
       {
         id: user.id,
@@ -563,6 +568,7 @@ describe('GET /api/users', () => {
         name: user.name,
         role: 'ADMIN',
         isActive: true,
+        lastLoginAt: lastLoginAt!.toISOString(),
         createdAt: user.createdAt.toISOString(),
         updatedAt: user.updatedAt.toISOString(),
       },
@@ -770,6 +776,7 @@ describe('POST /api/users', () => {
         name: 'New User',
         role: 'USER',
         isActive: true,
+        lastLoginAt: null,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       },

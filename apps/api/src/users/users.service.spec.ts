@@ -19,6 +19,7 @@ const ADMIN: User = {
   passwordHash: '$argon2id$...',
   role: 'ADMIN',
   isActive: true,
+  lastLoginAt: null,
   createdAt: new Date('2026-10-12T10:00:00.000Z'),
   updatedAt: new Date('2026-10-12T10:00:00.000Z'),
 };
