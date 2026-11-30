@@ -186,3 +186,6 @@ Headlines:
 - LF line endings everywhere (`.editorconfig`, `.gitattributes`).
 - Branches, commit format, PRs, merges and releases: the kit:git-conventions skill. Load
   it before staging, committing, branching or opening a PR.
+- If a message starts with `/kit:<name>` but that skill's instructions did not load, say
+  so and stop. Do not do the task from memory. Kit commands only load when typed at the
+  prompt, not when pasted.
