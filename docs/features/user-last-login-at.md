@@ -176,14 +176,14 @@ test.
 Files: `apps/web/src/features/users/components/user-columns.tsx`,
 `apps/web/src/features/users/pages/user-list-page.spec.tsx`
 
-- [ ] A "Last login" accessor after "Created", `meta: { hideBelow: 'md' }`,
+- [x] A "Last login" accessor after "Created", `meta: { hideBelow: 'md' }`,
       cell `formatDateTime(value)` in a `whitespace-nowrap` span when set,
       "Never" when `null`. `formatDateTime` from `@/lib/date`, no inline
       `Intl`.
 
 Tests (`user-list-page.spec.tsx`):
 
-- [ ] `shows each user's last login, or Never` - `serveUsers` with one user
+- [x] `shows each user's last login, or Never` - `serveUsers` with one user
       whose `lastLoginAt` is set and one with null; the first row shows
       `formatDateTime(value)`, the second shows "Never", and the header
       "Last login" is present. Mutation checks: render `createdAt` instead;
@@ -196,7 +196,7 @@ Commits:
 
 - [x] `feat(api): record when a user last logged in` (shared, database,
       api, the web fixtures; the model and its migration together)
-- [ ] `feat(web): show last login on the users list`
+- [x] `feat(web): show last login on the users list`
 
 ### Risks and open questions
 

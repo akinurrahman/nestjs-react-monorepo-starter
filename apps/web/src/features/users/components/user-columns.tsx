@@ -1,5 +1,5 @@
 import { KeyRound, Pencil, UserCheck, UserX } from 'lucide-react';
-import { formatDate } from '@/lib/date';
+import { formatDate, formatDateTime } from '@/lib/date';
 import { createColumnHelper, RowLink } from '@/systems/table';
 import { LookupBadge, RowActionsMenu, type RowAction } from '@/systems/ui';
 import { userRoleLookup, userStatusLookup } from '../definitions/user.lookup';
@@ -95,6 +95,18 @@ export function userColumns({
       cell: (info) => (
         <span className="whitespace-nowrap">{formatDate(info.getValue())}</span>
       ),
+    }),
+    helper.accessor('lastLoginAt', {
+      header: 'Last login',
+      meta: { hideBelow: 'md' },
+      cell: (info) => {
+        const value = info.getValue();
+        return (
+          <span className="whitespace-nowrap">
+            {value ? formatDateTime(value) : 'Never'}
+          </span>
+        );
+      },
     }),
     helper.display({
       id: 'actions',
