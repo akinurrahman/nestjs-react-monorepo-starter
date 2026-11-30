@@ -1,6 +1,7 @@
 import { SearchX } from 'lucide-react';
 import type { AppRouteObject } from '@/systems/router';
 import { NotFoundState } from '@/systems/ui';
+import { GoHomeLink } from './go-home-link';
 import { ProgressBar } from './navigation-progress';
 import { RootRoute } from './root-route';
 import { RouteAccessGate } from './route-access-gate';
@@ -52,7 +53,10 @@ export function buildRoutes(
                   path: '*',
                   handle: { title: 'Not found', icon: SearchX, public: true },
                   element: (
-                    <NotFoundState description="This page does not exist. The link may be out of date." />
+                    <NotFoundState
+                      description="This page does not exist. The link may be out of date."
+                      action={<GoHomeLink />}
+                    />
                   ),
                 },
               ],

@@ -66,6 +66,20 @@ describe('route errors', () => {
     expect(document.title).toBe(`Not found | ${APP_NAME}`);
   });
 
+  it('links the 404 back home', async () => {
+    const user = userEvent.setup();
+    // Signed in as renderApp's default ADMIN, so "/" renders the home page.
+    renderApp(pages, '/no/such/page');
+    const main = await screen.findByRole('main');
+    const link = await within(main).findByRole('link', { name: 'Go home' });
+
+    expect(link).toHaveAttribute('href', '/');
+    await user.click(link);
+
+    expect(await screen.findByText('home page')).toBeInTheDocument();
+    expect(screen.queryByText(/This page does not exist/)).toBeNull();
+  });
+
   it('shows a page error inside the layout, with the shell usable', async () => {
     const user = userEvent.setup();
     renderApp(pages, '/throws');
