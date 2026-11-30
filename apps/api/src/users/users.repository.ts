@@ -150,12 +150,13 @@ export class UsersRepository {
 
   // Raw SQL so @updatedAt does not fire: a login is not an edit of the
   // record. Its own method rather than a key on UpdateUserData, so no admin
-  // update path can write the login time. If the row is gone, the read-back
-  // throws P2025, as user.update would.
-  async recordLogin(id: string, at: Date): Promise<User> {
-    await this.prisma.$executeRaw`
+  // update path can write the login time. Null when the row is gone, at the
+  // update or by the read-back, so the service answers with its own error.
+  async recordLogin(id: string, at: Date): Promise<User | null> {
+    const count = await this.prisma.$executeRaw`
       UPDATE users SET last_login_at = ${at} WHERE id = ${id}::uuid`;
-    return this.prisma.user.findUniqueOrThrow({ where: { id } });
+    if (count === 0) return null;
+    return this.prisma.user.findUnique({ where: { id } });
   }
 
   // Newest first; id breaks ties so pages never overlap.

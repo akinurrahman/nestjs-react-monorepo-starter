@@ -90,8 +90,10 @@ export class AuthService {
     if (!valid || !user.isActive) throw invalidCredentials();
 
     // Before the session: a failed write must not leave a session behind.
+    // Null means the user was deleted since the lookup: same 401 as unknown.
     const now = new Date();
     const loggedIn = await this.users.recordLogin(user.id, now);
+    if (!loggedIn) throw invalidCredentials();
     await this.sessions.deleteDead(user.id, now);
 
     const secret = generateRefreshSecret();

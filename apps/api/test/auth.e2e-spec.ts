@@ -111,7 +111,7 @@ describe('POST /api/auth/login', () => {
     expect(stored.updatedAt).toEqual(user.updatedAt);
   });
 
-  it('answers 404 NOT_FOUND and creates no session when the user is gone before the login is recorded', async () => {
+  it('answers 401 INVALID_CREDENTIALS and creates no session when the user is gone before the login is recorded', async () => {
     const user = await createUser(prisma);
     const { UsersRepository } =
       await import('./../src/users/users.repository.js');
@@ -123,11 +123,9 @@ describe('POST /api/auth/login', () => {
       return found;
     });
 
-    const res = await login(app, user.email).expect(404).expect({
-      statusCode: 404,
-      code: 'NOT_FOUND',
-      message: 'Resource not found',
-    });
+    const res = await login(app, user.email)
+      .expect(401)
+      .expect(INVALID_CREDENTIALS);
 
     expect(refreshCookie(res)).toBeUndefined();
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
