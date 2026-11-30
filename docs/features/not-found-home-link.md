@@ -50,15 +50,15 @@ Files:
 
 Commits:
 
-- [ ] `refactor(web): move the go home link into its own component`
+- [x] `refactor(web): move the go home link into its own component`
       (route-errors.tsx and go-home-link.tsx, no behaviour change, the
       existing "offers Reload and Go home from a page error" test covers it)
-- [ ] `feat(web): link the not found page back home` (routes.tsx and the
+- [x] `feat(web): link the not found page back home` (routes.tsx and the
       new test)
 
 Tests:
 
-- [ ] `apps/web/src/app/route-errors.spec.tsx`: `links the 404 back home` -
+- [x] `apps/web/src/app/route-errors.spec.tsx`: `links the 404 back home` -
       renderApp at `/no/such/page`; inside `main`, the role `link` named
       "Go home" has `href="/"` (a link, so not a button); clicking it shows
       "home page". Mutation checks: drop the `action` prop, change `to` to
