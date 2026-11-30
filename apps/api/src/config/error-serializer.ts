@@ -68,9 +68,14 @@ function typeName(err: Error): string {
     : err.name;
 }
 
+// The frames start after the message, which can hold a line that looks like a
+// frame. A stack without the message (it changed after the error was built)
+// gives no frames, since nothing shows where the message ends.
 function frames(err: Error): string {
   const stack = err.stack ?? '';
-  const framesAt = stack.indexOf('\n    at ');
+  const messageAt = stack.indexOf(err.message);
+  if (messageAt === -1) return '';
+  const framesAt = stack.indexOf('\n    at ', messageAt + err.message.length);
   return framesAt === -1 ? '' : stack.slice(framesAt);
 }
 
