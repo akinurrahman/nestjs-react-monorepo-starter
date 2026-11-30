@@ -1,6 +1,6 @@
 ---
 name: not-found-home-link
-status: in progress
+status: done
 # planning | "awaiting approval: <gate>" | in progress | done
 branch: feat/not-found-home-link
 slice: none
@@ -80,7 +80,7 @@ Tests:
 
 ### Finish
 
-- [ ] kit:verify passes, status done
+- [x] kit:verify passes, status done
 
 ## Migration
 
