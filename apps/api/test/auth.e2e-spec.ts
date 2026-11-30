@@ -54,12 +54,17 @@ describe('POST /api/auth/login', () => {
       data: { accessToken: string; user: Record<string, unknown> };
     };
     expect(body.data.accessToken).toMatch(/^[\w-]+\.[\w-]+\.[\w-]+$/);
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+    expect(stored.lastLoginAt).not.toBeNull();
     expect(body.data.user).toEqual({
       id: user.id,
       email: user.email,
       name: user.name,
       role: 'USER',
       isActive: true,
+      lastLoginAt: stored.lastLoginAt!.toISOString(),
       createdAt: user.createdAt.toISOString(),
       updatedAt: user.updatedAt.toISOString(),
     });
@@ -89,6 +94,45 @@ describe('POST /api/auth/login', () => {
     expect(session.tokenHash).not.toContain(cookie!.value.split('.')[1]);
   });
 
+  it('stores the login time on success', async () => {
+    const user = await createUser(prisma);
+    expect(user.lastLoginAt).toBeNull();
+
+    const before = Date.now();
+    await login(app, user.email).expect(200);
+    const after = Date.now();
+
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+    expect(stored.lastLoginAt!.getTime()).toBeGreaterThanOrEqual(before);
+    expect(stored.lastLoginAt!.getTime()).toBeLessThanOrEqual(after);
+    // A login is not an edit of the record.
+    expect(stored.updatedAt).toEqual(user.updatedAt);
+  });
+
+  it('answers 404 NOT_FOUND and creates no session when the user is gone before the login is recorded', async () => {
+    const user = await createUser(prisma);
+    const { UsersRepository } =
+      await import('./../src/users/users.repository.js');
+    const users = app.get(UsersRepository);
+    const findByEmail = users.findByEmail.bind(users);
+    vi.spyOn(users, 'findByEmail').mockImplementationOnce(async (email) => {
+      const found = await findByEmail(email);
+      await prisma.user.delete({ where: { id: user.id } });
+      return found;
+    });
+
+    const res = await login(app, user.email).expect(404).expect({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+      message: 'Resource not found',
+    });
+
+    expect(refreshCookie(res)).toBeUndefined();
+    expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
+  });
+
   it('accepts the email in any case and with spaces', async () => {
     const user = await createUser(prisma);
 
@@ -115,6 +159,11 @@ describe('POST /api/auth/login', () => {
         .expect(INVALID_CREDENTIALS);
       expect(refreshCookie(res)).toBeUndefined();
     }
+
+    const stored = await prisma.user.findMany({
+      where: { id: { in: [active.id, inactive.id] } },
+    });
+    expect(stored.map((row) => row.lastLoginAt)).toEqual([null, null]);
   });
 
   it.each([
@@ -366,6 +415,23 @@ describe('POST /api/auth/refresh', () => {
   ])('answers 401, never 500, for %s', async (_, cookie) => {
     await refresh(app, cookie).expect(401).expect(INVALID_SESSION);
   });
+
+  it('leaves the last login time unchanged', async () => {
+    const user = await createUser(prisma);
+    const { cookie } = await loginCookie(app, user.email);
+    const { lastLoginAt } = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+
+    const res = await refresh(app, cookie).expect(200);
+
+    const stored = await prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+    });
+    expect(stored.lastLoginAt).toEqual(lastLoginAt);
+    const body = res.body as { data: { user: { lastLoginAt: string } } };
+    expect(body.data.user.lastLoginAt).toBe(lastLoginAt!.toISOString());
+  });
 });
 
 describe('POST /api/auth/logout', () => {
@@ -527,6 +593,7 @@ describe('GET /api/auth/me', () => {
       'email',
       'id',
       'isActive',
+      'lastLoginAt',
       'name',
       'role',
       'updatedAt',

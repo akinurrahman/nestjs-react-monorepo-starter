@@ -57,6 +57,7 @@ export function makeUser(
     name: `User ${index}`,
     role: 'USER' satisfies Role,
     isActive: true,
+    lastLoginAt: null,
     createdAt: '2026-02-01T00:00:00.000Z',
     updatedAt: '2026-02-01T00:00:00.000Z',
     ...overrides,

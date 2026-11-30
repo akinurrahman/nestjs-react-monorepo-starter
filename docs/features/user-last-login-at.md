@@ -46,9 +46,9 @@ created: 2026-11-30
 
 Files: `packages/shared/src/auth.ts`, `packages/shared/src/auth.spec.ts`
 
-- [ ] `publicUserSchema` gains `lastLoginAt: z.iso.datetime().nullable()`,
+- [x] `publicUserSchema` gains `lastLoginAt: z.iso.datetime().nullable()`,
       after `isActive`. `PublicUser` follows.
-- [ ] The `auth.spec.ts` USER fixture gets `lastLoginAt: null`.
+- [x] The `auth.spec.ts` USER fixture gets `lastLoginAt: null`.
 
 Tests:
 
@@ -64,10 +64,10 @@ mapper and the web fixtures fail typecheck. It lands in the api commit.
 Files: `apps/api/prisma/models/user.prisma`, a new migration
 `apps/api/prisma/migrations/<timestamp>_user_last_login_at/`
 
-- [ ] After `createdAt`:
+- [x] After `createdAt`:
       `lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(3)`.
       No default, no backfill.
-- [ ] `migrate dev --create-only --name user_last_login_at`, SQL shown at
+- [x] `migrate dev --create-only --name user_last_login_at`, SQL shown at
       the migration gate. Expected:
       `ALTER TABLE "users" ADD COLUMN "last_login_at" TIMESTAMPTZ(3);`
 
@@ -80,18 +80,47 @@ Files: `apps/api/src/users/users.repository.ts`,
 `apps/api/test/auth.e2e-spec.ts`, `apps/api/test/users.e2e-spec.ts`,
 `apps/web/src/test/auth-fixtures.ts`, `apps/web/src/test/user-fixtures.ts`
 
-- [ ] `UsersRepository.recordLogin(id: string, at: Date): Promise<User>`: a
+- [x] `UsersRepository.recordLogin(id: string, at: Date): Promise<User>`: a
       plain `user.update` setting `lastLoginAt` alone. Its own method, not a
       key on `UpdateUserData`, so the admin update path cannot write it.
-- [ ] `toPublicUser`: `lastLoginAt: user.lastLoginAt?.toISOString() ?? null`.
-- [ ] `AuthService.login`: once the password and `isActive` checks pass,
+- [x] `toPublicUser`: `lastLoginAt: user.lastLoginAt?.toISOString() ?? null`.
+- [x] `AuthService.login`: once the password and `isActive` checks pass,
       `const loggedIn = await this.users.recordLogin(user.id, now)` runs
       first, then `sessions.deleteDead` and `sessions.create`, then
       `issue(loggedIn, session)`, so the response carries this login's time.
       A failed `recordLogin` throws before any session exists. `refresh` is
       not touched.
-- [ ] Web test fixtures (`testUser`, `makeUser`) get `lastLoginAt: null`, or
+- [x] Web test fixtures (`testUser`, `makeUser`) get `lastLoginAt: null`, or
       web typecheck fails on this commit.
+
+Plan update (approved 2026-11-30): `updatedAt` is `@updatedAt`, so a Prisma
+`user.update` in `recordLogin` bumps it on every login, and two approved
+exact-body e2e tests fail on it. A login is not an edit of the record, so
+`recordLogin` leaves `updatedAt` alone: one raw
+`UPDATE users SET last_login_at = $at WHERE id = $id` (`$executeRaw`, which
+skips `@updatedAt`), then `findById` for the row it returns. No transaction:
+the read only feeds the response. The approved tests stay as written, and
+one assertion is added to `stores the login time on success`: the stored
+`updatedAt` equals the one before the login. Mutation check: swap back to
+`user.update`; that test and the two exact-body tests must fail.
+
+Approval conditions:
+
+- [x] Tagged-template `$executeRaw` only (parameterized), never
+      `$executeRawUnsafe`.
+- [x] A missing row throws what `update` threw, Prisma `P2025`, which the
+      filter answers `404 NOT_FOUND`: the `findUniqueOrThrow` read-back
+      does it. No separate row count check (dropped 2026-11-30: it only
+      repeated the read-back's guard, and its mutation survived).
+- [x] A short comment on `recordLogin`: raw because it skips `@updatedAt`,
+      a login is not an edit; the read-back throws if the row is gone.
+- [x] e2e, `POST /api/auth/login`, a new test named "answers 404 NOT_FOUND
+      and creates no session when the user is gone before the login is
+      recorded" - a spy on `UsersRepository.findByEmail` deletes the user right after the
+      read (the `disableAfterRoleCheck` pattern in `users.e2e-spec.ts`);
+      the login answers 404 with the filter's exact P2025 body, sets no
+      cookie, and no session row exists for that user id. Mutation check:
+      read back with `findUnique` instead; the test must fail.
 
 Write first, not a transaction: the brief allows either, a single update
 needs no transaction (backend rule 8), and a transaction would span the
@@ -102,39 +131,39 @@ brief asked for.
 
 Tests, unit (`auth.service.spec.ts`, `describe('AuthService.login')`):
 
-- [ ] `records the login before creating the session, and returns its time` -
+- [x] `records the login before creating the session, and returns its time` -
       on valid credentials, `recordLogin` is called once with the user id and
       a Date; its `invocationCallOrder` is lower than `sessions.create`'s;
       `result.user.lastLoginAt` is the ISO string of the row `recordLogin`
       returned.
-- [ ] `creates no session when recording the login fails` - `recordLogin`
+- [x] `creates no session when recording the login fails` - `recordLogin`
       rejects; `login` rejects with that error; `sessions.deleteDead` and
       `sessions.create` are not called.
-- [ ] `does not record a login for %s` (`it.each`: a wrong password, an
+- [x] `does not record a login for %s` (`it.each`: a wrong password, an
       inactive user, an unknown email) - rejects with `INVALID_CREDENTIALS`,
       `recordLogin` not called.
 
 Tests, e2e (`test/auth.e2e-spec.ts`):
 
-- [ ] `POST /api/auth/login`, existing `returns a token and the user, and
-  sets the refresh cookie`: the exact user body gains `lastLoginAt`,
+- [x] `POST /api/auth/login`, existing `returns a token and the user, and
+sets the refresh cookie`: the exact user body gains `lastLoginAt`,
       equal to the stored row's `last_login_at` read after the request.
-- [ ] `POST /api/auth/login`, new `stores the login time on success` - a
+- [x] `POST /api/auth/login`, new `stores the login time on success` - a
       fresh user has `lastLoginAt` null; after login the stored value is
       between timestamps taken before and after the request.
-- [ ] `POST /api/auth/login`, existing same-401 test: after the three
+- [x] `POST /api/auth/login`, existing same-401 test: after the three
       refused attempts, both stored users still have `lastLoginAt` null.
-- [ ] `POST /api/auth/refresh`, new `leaves the last login time unchanged` -
+- [x] `POST /api/auth/refresh`, new `leaves the last login time unchanged` -
       log in, read the stored time, refresh (200), stored time is equal and
       the body's `user.lastLoginAt` is that same value.
-- [ ] `GET /api/auth/me`, existing key list gains `lastLoginAt`.
+- [x] `GET /api/auth/me`, existing key list gains `lastLoginAt`.
 
 Tests, e2e (`test/users.e2e-spec.ts`):
 
-- [ ] `returns the public shape of each user`: the signed-in admin's row
+- [x] `returns the public shape of each user`: the signed-in admin's row
       carries `lastLoginAt` equal to its stored value (non-null, it just
       logged in).
-- [ ] The create test's exact body gains `lastLoginAt: null`, the
+- [x] The create test's exact body gains `lastLoginAt: null`, the
       never-logged-in shape.
 
 Mutation checks: drop the `recordLogin` call; move it after
@@ -165,7 +194,7 @@ decides (testing-standards rule 12), and no page is added.
 
 Commits:
 
-- [ ] `feat(api): record when a user last logged in` (shared, database,
+- [x] `feat(api): record when a user last logged in` (shared, database,
       api, the web fixtures; the model and its migration together)
 - [ ] `feat(web): show last login on the users list`
 
@@ -186,9 +215,11 @@ Commits:
 
 ## Migration
 
-- SQL: not yet created
+- SQL: `20261130135949_user_last_login_at`:
+  `ALTER TABLE "users" ADD COLUMN "last_login_at" TIMESTAMPTZ(3);`
+  (one nullable column, no default, no backfill)
 - Destructive: none
-- Approved: no
+- Approved: 2026-11-30
 
 ## Decisions
 
@@ -197,6 +228,14 @@ Commits:
 - 2026-11-30: Plan approved. recordLogin runs before the session is
   created, no transaction. The rejecting-recordLogin unit test (no
   deleteDead, no sessions.create) is the one asked for at approval.
+- 2026-11-30: Migration SQL approved. No index on last_login_at: no query
+  filters or sorts by it.
+- 2026-11-30: Plan update approved. recordLogin is a parameterized raw
+  UPDATE so a login does not bump updatedAt; a row count other than 1
+  throws Prisma P2025 like update did; the zero-row path gets an e2e test.
+- 2026-11-30: Row count check dropped. findUniqueOrThrow on the read-back
+  already throws P2025 for a missing row, so the count check was a second
+  guard no test could tell apart.
 
 ## Later
 
