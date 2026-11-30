@@ -138,6 +138,18 @@ describe('AuthService.login and the last login time', () => {
     expect(sessions.create).not.toHaveBeenCalled();
   });
 
+  it('answers INVALID_CREDENTIALS and creates no session when the user is gone at the login write', async () => {
+    const { service, sessions } = setupLogin({
+      recordLogin: vi.fn().mockResolvedValue(null),
+    });
+
+    await expect(
+      service.login({ email: USER.email, password: 'right' }, CLIENT),
+    ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(sessions.deleteDead).not.toHaveBeenCalled();
+    expect(sessions.create).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['a wrong password', { passwordValid: false }],
     ['an inactive user', { user: { ...USER, isActive: false } }],

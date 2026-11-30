@@ -254,6 +254,16 @@ describe.each([
   });
 });
 
+describe('UsersRepository.recordLogin', () => {
+  it('returns null for a missing user', async () => {
+    const { UsersRepository } =
+      await import('./../src/users/users.repository.js');
+    const users = app.get(UsersRepository);
+
+    await expect(users.recordLogin(UNKNOWN_ID, new Date())).resolves.toBeNull();
+  });
+});
+
 // An access token keeps the role it was signed with. Admin routes check the
 // database, so a token that outlives a demotion, a disable or a logout
 // stops working there at once.
