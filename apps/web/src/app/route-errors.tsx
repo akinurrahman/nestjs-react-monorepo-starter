@@ -1,10 +1,11 @@
-import { House, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useEffect } from 'react';
-import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { isRouteErrorResponse, useRouteError } from 'react-router';
+import { Button } from '@/components/ui/button';
 import { isChunkLoadError } from '@/lib/chunk-error';
 import { isUnexpectedError, reportError } from '@/lib/reporting/report-error';
 import { EmptyState, ErrorState, NotFoundState } from '@/systems/ui';
+import { GoHomeLink } from './go-home-link';
 
 function describeError(error: unknown): string {
   if (isRouteErrorResponse(error)) {
@@ -64,12 +65,7 @@ export function RouteErrorBoundary() {
         action={
           <>
             <ReloadButton />
-            {/* A link, not a Button rendering one: Base UI would give the
-                anchor role="button" and hide that it navigates. */}
-            <Link to="/" className={buttonVariants({ variant: 'outline' })}>
-              <House />
-              Go home
-            </Link>
+            <GoHomeLink />
           </>
         }
       />
