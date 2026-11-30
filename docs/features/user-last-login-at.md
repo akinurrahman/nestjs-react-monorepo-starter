@@ -1,6 +1,6 @@
 ---
 name: user-last-login-at
-status: in progress
+status: done
 # planning | "awaiting approval: <gate>" | in progress | done
 branch: feat/user-last-login-at
 slice: none
@@ -211,7 +211,7 @@ Commits:
 
 ### Finish
 
-- [ ] kit:verify passes, status done
+- [x] kit:verify passes, status done
 
 ## Migration
 
