@@ -105,6 +105,34 @@ describe.each(Object.keys(loggers))('Prisma errors through %s', (name) => {
     });
   });
 
+  it('keeps a message line that looks like a stack frame out of the stack', () => {
+    const error = new Prisma.PrismaClientValidationError(
+      'Invalid `prisma.user.create()` invocation:\n    at "frame-like-user-input"',
+      { clientVersion: Prisma.prismaVersion.client },
+    );
+
+    const { text, err } = logged(createLogger, error);
+
+    expect(text).not.toContain('frame-like-user-input');
+    expect(err.stack).toMatch(
+      /^PrismaClientValidationError: .*message not logged.*\n {4}at /,
+    );
+  });
+
+  it('logs only the scrubbed message as the stack when the stack lacks the message', () => {
+    const error = new Prisma.PrismaClientValidationError(
+      'Invalid value: "stack-only-user-input"',
+      { clientVersion: Prisma.prismaVersion.client },
+    );
+    void error.stack; // V8 formats the stack on first read, with the message it has then
+    error.message = 'Invalid value: "message-only-user-input"';
+
+    const { text, err } = logged(createLogger, error);
+
+    expect(text).not.toMatch(/stack-only-user-input|message-only-user-input/);
+    expect(err.stack).toBe(`PrismaClientValidationError: ${err.message}`);
+  });
+
   it('scrubs a Prisma error used as a cause and keeps the outer error', () => {
     const outer = new ServiceUnavailableError(undefined, undefined, {
       cause: validationError(),
