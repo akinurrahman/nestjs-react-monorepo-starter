@@ -5,7 +5,9 @@ import { AccessTokenService } from './access-token.service.js';
 import { IS_PUBLIC_KEY } from './auth.decorators.js';
 import type { AuthenticatedRequest } from './auth.types.js';
 
-const BEARER = /^Bearer ([A-Za-z0-9_.-]+)$/;
+// The scheme name is case-insensitive (RFC 7235, section 2.1). The token
+// class already allows both cases, so /i does not widen what it accepts.
+const BEARER = /^Bearer ([A-Za-z0-9_.-]+)$/i;
 
 // Global and deny by default: a route without @Public() needs a valid access
 // token. The token alone is trusted, with no database read; RolesGuard

@@ -80,6 +80,18 @@ describe('Deny by default (e2e)', () => {
     await get('/api/guards-test/plain', accessToken).expect(200);
   });
 
+  // RFC 7235, section 2.1: the auth scheme name is case-insensitive.
+  it.each(['bearer', 'BEARER'])(
+    'serves that route with a valid token under the scheme name %s',
+    async (scheme) => {
+      const { accessToken } = await tokenFor('USER');
+      await request(app.getHttpServer())
+        .get('/api/guards-test/plain')
+        .set('Authorization', `${scheme} ${accessToken}`)
+        .expect(200);
+    },
+  );
+
   it('exposes { id, sessionId, role } through @CurrentUser', async () => {
     const { user, accessToken } = await tokenFor('USER');
 
